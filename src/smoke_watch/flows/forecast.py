@@ -5,7 +5,6 @@ no backfill here. Archive questions go to the observations pipeline (flows/daily
 """
 
 from datetime import date, timedelta
-from pathlib import Path
 
 from prefect import flow, get_run_logger
 from prefect.futures import PrefectFuture
@@ -49,7 +48,7 @@ def forecast_pipeline(run_date: date | None = None, domain_name: str | None = No
     logger.info("Forecast for %s, run %s, raw files in %s", domain.name, run_date, raw_dir)
 
     # 1. Start all downloads at once.
-    downloads: dict[str, PrefectFuture[list[Path]]] = {
+    downloads: dict[str, PrefectFuture[list[str]]] = {
         # "cams": download_cams_forecast.submit(domain, run_date, raw_dir / "cams"),
         # "ifs": download_ifs_wind.submit(run_date, raw_dir / "ifs"),
     }
