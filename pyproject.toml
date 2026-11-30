@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Lisa Androsova", email = "elandrossova@gmail.com" }
 ]
-requires-python = ">=3.15"
+requires-python = ">=3.13,<3.15"
 dependencies = [
     "alembic>=1.20.1",
     "boto3>=1.43.117",

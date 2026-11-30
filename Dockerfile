@@ -1,10 +1,4 @@
-FROM python:3.15-slim
-
-# GDAL command line tools (gdalinfo, gdal_translate, ogr2ogr).
-# Check HDF4 support with: gdalinfo --formats | grep HDF4
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends gdal-bin \
-    && rm -rf /var/lib/apt/lists/*
+FROM python:3.13-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.8 /uv /uvx /bin/
 

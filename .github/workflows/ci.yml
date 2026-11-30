@@ -55,5 +55,4 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Smoke test the image
         run: |
-          docker run --rm smoke-watch-nordic:ci gdalinfo --version
           docker run --rm smoke-watch-nordic:ci python -c "import smoke_watch.flows.daily, smoke_watch.flows.backfill, smoke_watch.flows.forecast"

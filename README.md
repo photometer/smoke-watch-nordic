@@ -49,7 +49,7 @@ Keeping raw data makes every result reproducible and lets the history be reproce
 
 ## Tech stack
 
-Python 3.15 · uv · Prefect 3 · xarray, rioxarray, rasterio, GDAL · PostgreSQL + PostGIS · SQLAlchemy + Alembic · S3-compatible storage (SeaweedFS locally) · STAC · Docker · pytest, ruff, mypy
+Python 3.13 · uv · Prefect 3 · xarray, rioxarray, rasterio, GDAL · PostgreSQL + PostGIS · SQLAlchemy + Alembic · S3-compatible storage (SeaweedFS locally) · STAC · Docker · pytest, ruff, mypy
 
 ## Quick start
 

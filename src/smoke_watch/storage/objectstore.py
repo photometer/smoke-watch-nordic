@@ -1,5 +1,7 @@
 """S3-compatible object storage access."""
 
+from __future__ import annotations
+
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
