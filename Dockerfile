@@ -18,4 +18,7 @@ COPY src ./src
 COPY README.md ./
 RUN uv sync --frozen --no-dev
 
+COPY alembic.ini ./
+COPY alembic/ ./alembic
+
 ENV PATH="/opt/prefect/smoke-watch-nordic/.venv/bin:$PATH"
