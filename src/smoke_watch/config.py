@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     domain: str = "nordic"
     data_dir: Path = Path("data")
     s3_bucket: str = "smoke-data"
+    cdse_token_url: str = (
+        "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
+    )
 
     # Environment-specific
     database_url: str

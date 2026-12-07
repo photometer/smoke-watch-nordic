@@ -12,28 +12,20 @@ from prefect.futures import PrefectFuture
 from smoke_watch.config import get_settings, load_domain
 from smoke_watch.dates import utc_today
 from smoke_watch.flows.common import collect_downloads
-
-# from prefect import task
-# from smoke_watch.domain import Domain
-# from smoke_watch.sources import cams, ecmwf
+from smoke_watch.flows.downloads import FORECAST_SOURCES, DownloadRequest, download, select
 
 # How far back ECMWF Open Data still has runs. Check the current retention before relying on it.
 OPEN_DATA_RETENTION_DAYS = 4
 
 
-# @task(retries=2, retry_delay_seconds=600)  # CDS queues requests, so retry rarely
-# def download_cams_forecast(domain: Domain, run_date: date, out_dir: Path) -> list[Path]:
-#     return [cams.fetch_cams_forecast(domain, run_date, out_dir)]
-#
-#
-# @task(retries=3, retry_delay_seconds=120)
-# def download_ifs_wind(run_date: date, out_dir: Path) -> list[Path]:
-#     return [ecmwf.fetch_ifs_wind(run_date, out_dir)]
-
-
 @flow
-def forecast_pipeline(run_date: date | None = None, domain_name: str | None = None) -> None:
-    """Forecast for one run date (UTC). Leave `run_date` empty for today's run."""
+def forecast_pipeline(
+    run_date: date | None = None, domain_name: str | None = None, sources: list[str] | None = None
+) -> None:
+    """Forecast for one run date (UTC). Leave `run_date` empty for today's run.
+
+    `sources` limits the run to some of FORECAST_SOURCES; empty means all.
+    """
     logger = get_run_logger()
     settings = get_settings()
     domain = load_domain(domain_name or settings.domain)
@@ -44,17 +36,17 @@ def forecast_pipeline(run_date: date | None = None, domain_name: str | None = No
             f"Forecast run {run_date} is outside the last {OPEN_DATA_RETENTION_DAYS} days; "
             "use the observations pipeline for archive dates"
         )
-    raw_dir = settings.data_dir / "raw" / domain.name / "forecast" / f"{run_date:%Y%m%d}"
-    logger.info("Forecast for %s, run %s, raw files in %s", domain.name, run_date, raw_dir)
+    selected = select(FORECAST_SOURCES, sources)
+    logger.info("Forecast for %s, run %s: %s", domain.name, run_date, ", ".join(selected))
 
-    # 1. Start all downloads at once.
+    # 1. Start all downloads at once. The request's day is the run date here.
+    request = DownloadRequest(domain, run_date)
     downloads: dict[str, PrefectFuture[list[str]]] = {
-        # "cams": download_cams_forecast.submit(domain, run_date, raw_dir / "cams"),
-        # "ifs": download_ifs_wind.submit(run_date, raw_dir / "ifs"),
+        name: download.submit(source, request) for name, source in selected.items()
     }
 
-    # 2. Collect results.
-    raw_files, failed = collect_downloads(downloads, logger)
+    # 2. Collect results. A failed source is skipped; the run is marked failed at the end.
+    raw_keys, failed = collect_downloads(downloads, logger)
 
     # 3. Regrid the forecast fields (AOD, PM2.5, wind at 850 hPa) to the domain grid -> COG.
     # 4. Expected smoke per region and day: zonal stats of the forecast AOD/PM2.5.

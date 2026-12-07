@@ -8,11 +8,11 @@ from prefect.futures import PrefectFuture
 from smoke_watch.config import get_settings, load_domain
 from smoke_watch.dates import resolve_day
 from smoke_watch.flows.common import collect_downloads
-from smoke_watch.flows.downloads import DAILY_DOWNLOADS, DownloadRequest, select
+from smoke_watch.flows.downloads import DAILY_SOURCES, DownloadRequest, download, select
 
 # from smoke_watch.catalog import stac_items
 # from smoke_watch.processing import cog, grid, smoke_rule, validate, zonal
-# from smoke_watch.sources import boundaries, gdas, hysplit
+# from smoke_watch.sources import boundaries, hysplit
 # from smoke_watch.storage import objectstore, paths
 
 
@@ -24,20 +24,20 @@ def daily_pipeline(
 
     Leave `day` empty for yesterday (the daily schedule) or set any archive date (manual runs,
     backfill). Every source here must therefore have an archive; forecast sources live in
-    flows/forecast.py. `sources` limits the run to some of DAILY_DOWNLOADS; empty means all.
+    flows/forecast.py. `sources` limits the run to some of DAILY_SOURCES; empty means all.
     """
     logger = get_run_logger()
     settings = get_settings()
     domain = load_domain(domain_name or settings.domain)
     day = resolve_day(day)
-    selected = select(DAILY_DOWNLOADS, sources)
+    selected = select(DAILY_SOURCES, sources)
     logger.info("Running %s for %s: %s", domain.name, day, ", ".join(selected))
 
     # 1. Start all downloads at once; they run concurrently on the flow's thread pool.
     #    Each task stores its raw files in object storage and returns their keys.
     request = DownloadRequest(domain, day)
     downloads: dict[str, PrefectFuture[list[str]]] = {
-        name: download.submit(request) for name, download in selected.items()
+        name: download.submit(source, request) for name, source in selected.items()
     }
 
     # 2. Collect results. A failed source is skipped so the others still go through;
@@ -77,7 +77,7 @@ def daily_pipeline(
 
     # 6. Upwind fires: back trajectories from each region (HYSPLIT on archived GDAS winds,
     #    available for 2018 too), then fires near the trajectory points.
-    # meteo = gdas.download_gdas1(day.year, day.month, settings.data_dir / "gdas")
+    # GDAS winds come from raw_keys once gdas.GDAS1 can fetch and is in DAILY_SOURCES.
     # TODO: per region: hysplit.write_control(...), run_hysplit(...), parse_tdump(...),
     #       then count FIRMS detections within a buffer around the trajectory points
 
